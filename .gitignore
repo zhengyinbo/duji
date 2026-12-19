@@ -1,0 +1,36 @@
+# Build outputs and generated release manifest
+/target/
+*.jar
+/SHA256SUMS
+*.class
+*.log
+__pycache__/
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Live data, local deployment settings and exports
+/local-data/
+/data/
+/bootstrap/
+/release/
+/backups/
+/config/
+*.db
+*.db.*
+*.csv
+*.har
+*.zip
+*.tgz
+*.tar*
+*.key
+*.pem
+*.p12
+*.jks
+.env
+.env.*
+private.properties*
+!private.properties.example
+application-local.*
+*.crt

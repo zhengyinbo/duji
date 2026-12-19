@@ -1,0 +1,37 @@
+name: wattlog
+services:
+  web:
+    image: wattlog:${WATT_RELEASE:-1.7.0}
+    build:
+      context: .
+      args:
+        JAVA_BASE: ${JAVA_BASE:-eclipse-temurin:17-jre-jammy}
+    network_mode: host
+    user: "10001:10001"
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 45s
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+    volumes:
+      - /opt/wattlog/data:/app/data
+      - /opt/wattlog/config:/config:ro
+    environment:
+      SPRING_CONFIG_IMPORT: file:/config/private.properties
+      METER_KEY_FILE: /config/wattlog.key
+    healthcheck:
+      test: ["CMD","/bin/bash","-ec","exec 3<>/dev/tcp/127.0.0.1/18638; printf 'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q wattlog-1.7.0 <&3"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

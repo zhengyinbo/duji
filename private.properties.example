@@ -1,0 +1,11 @@
+# Replace both values before starting. Never commit the actual file.
+meter.house-id=REPLACE_WITH_NUMERIC_HOUSE_ID
+meter.id=REPLACE_WITH_METER_SN
+# Optional UI label (ASCII or Java properties Unicode escapes).
+meter.room=Home
+# Optional authenticated mail through SMTP STARTTLS
+# spring.mail.host=smtp.example.invalid
+# spring.mail.port=587
+# spring.mail.username=${WATT_SMTP_USER}
+# spring.mail.password=${WATT_SMTP_PASSWORD}
+# meter.notify-to=${WATT_NOTIFY_TO}

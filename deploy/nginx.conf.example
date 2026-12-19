@@ -1,0 +1,38 @@
+# Include from the http context. Replace the name, port and certificate paths.
+limit_req_zone $binary_remote_addr zone=duji_login:10m rate=6r/m;
+map "$request_method:$http_origin" $duji_block_write {
+    default 1;
+    ~^(GET|HEAD): 0;
+    "POST:https://meter.example.org:18639" 0;
+}
+
+server {
+    listen 18639 ssl;
+    server_name meter.example.org;
+    ssl_certificate     /etc/letsencrypt/live/meter.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/meter.example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 16k;
+    if ($host != meter.example.org) { return 403; }
+    if ($duji_block_write) { return 403; }
+
+    proxy_set_header Host localhost;
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Proto "";
+    proxy_cookie_flags WATTWEB14 secure httponly samesite=strict;
+    proxy_read_timeout 90s;
+    proxy_next_upstream off;
+    limit_req_status 429;
+
+    location = /api/setup { return 403; }
+    location = /api/login {
+        limit_req zone=duji_login burst=5 nodelay;
+        proxy_pass http://127.0.0.1:18638;
+    }
+    location ~ ^/(|index\.html|icon\.svg|style\.css|app\.js|healthz|api/(session|logout|password|view|export|connect|disconnect|sync|diagnose|prefs|notice|test-mail))$ {
+        proxy_pass http://127.0.0.1:18638;
+    }
+    location / { return 404; }
+}

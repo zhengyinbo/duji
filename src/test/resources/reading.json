@@ -1,0 +1,1 @@
+{"code":200,"message":"ok","data":{"house":{"id":10001},"device":[{"sn":"DEMO001","type":1,"house_id":10001,"du":"50.25","total":"100.125","power":"110.125","volt":"220.00","curr":"0.50","price":"1.00","read_at":"2024-01-02 00:30:00"}]}}

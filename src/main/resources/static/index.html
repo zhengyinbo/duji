@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>度记 · 用电监控</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<main id="gate" hidden>
+<section class="intro"><div class="brand"><img src="/icon.svg" alt="">度记 <small>WATTLOG</small></div>
+<div><span class="kicker">ELECTRICITY MONITOR</span><h1>家里的每一度电<br>都有迹可循。</h1><p>用电趋势　 /　 余量提醒　 /　 抄表记录</p></div>
+<svg viewBox="0 0 520 210" aria-hidden="true"><defs><pattern id="ticks" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="white" opacity=".28"/></pattern></defs><rect width="520" height="210" fill="url(#ticks)"/><g fill="none" stroke="white" opacity=".4" stroke-width="1.2"><path d="M-40 175 Q100 175 142 102 T302 118 T555 42"/><path d="M-40 190 Q80 203 152 128 T320 130 T555 65"/><path d="M-40 210 Q60 230 159 152 T345 149 T555 88"/></g><path d="M-20 151 Q108 169 135 77 T288 94 Q350 182 432 48 L540 -50" fill="none" stroke="#a5ffd5" stroke-width="4"/><circle cx="432" cy="48" r="21" fill="#a5ffd5" opacity=".2"/><circle cx="432" cy="48" r="8" stroke="white" stroke-width="3" fill="#a5ffd5"/></svg>
+</section>
+<form id="login" method="post" autocomplete="on">
+<h2 id="welcome">登录度记</h2><p id="tip"></p>
+<label>账号<input name="username" required minlength="2" maxlength="36" autocomplete="username" placeholder="输入账号"></label>
+<label>密码<input name="password" required type="password" autocomplete="current-password" placeholder="输入密码"></label>
+<label class="enable remember"><input id="remember" type="checkbox" aria-describedby="rememberHint">记住密码</label>
+<p id="rememberHint">由浏览器保存并自动填充，仅在个人设备上勾选。</p>
+<button class="main" id="submit">登录</button><small id="loginerror" role="alert"></small>
+<p class="privacy">度记账号仅用于查看和管理用电记录</p></form>
+</main>
+<main id="panel" hidden>
+<header><div class="wrap bar"><div class="brand"><img src="/icon.svg" alt="">度记</div>
+<nav><button data-page="home" class="selected">用电概览</button><button data-page="history">抄表记录</button><button data-page="settings">监控设置</button></nav>
+<div class="user"><span id="account"></span><button id="logout">退出</button></div></div></header>
+<div class="wrap body">
+<div class="heading"><div><h1 id="title">用电概览</h1><p id="info"></p></div><button class="main" id="sync">立即同步</button></div>
+<div class="poll"><span id="pollText"></span><span id="due"></span></div>
+<div id="status"><b id="health"></b> <span id="desc"></span><button id="config">查看配置 ›</button></div>
+<section id="home">
+<div class="grid">
+<article class="hero"><div class="row"><span>剩余电量</span><small id="origin"></small></div>
+<div class="big"><b id="balance"></b> 度</div>
+<div id="reserve"></div></article>
+<article><h3>今日用电</h3><div class="num"><b id="today"></b> 度</div><p id="todaydesc"></p></article>
+<article><h3>累计电量</h3><div class="num"><b id="total"></b> 度</div><p id="last"></p></article>
+</div>
+<article id="metrics"><div class="row"><h2>抄表快照</h2><em id="snapshot"></em></div>
+<div class="metrics"><div>功率（W）<b id="watts"></b></div><div>电压（V）<b id="volts"></b></div><div>电流（A）<b id="amps"></b></div><div>当前电价（元/度）<b id="price"></b></div><div>今日估算电费（元）<b id="bill"></b></div></div></article>
+<div class="grid split">
+<article><div class="row"><h2>每日用电 <em>度</em></h2><div class="seg"><button class="selected" id="seven">7 天</button><button id="thirty">30 天</button></div></div>
+<div id="chart"></div><p id="chartdesc"></p></article>
+<article><div class="row"><h2>预警记录</h2><button id="tune">调整阈值</button></div><div id="alerts"></div></article>
+</div>
+</section>
+<section id="log">
+<article><div class="row"><h2 id="logtitle">最近抄表</h2><div><button id="more">查看全部 ›</button><a id="export" href="/api/export" hidden>导出读数 CSV ↓</a></div></div>
+<div id="archiveTabs" class="seg" hidden><button id="samplesTab">抄表读数</button><button id="pollsTab">采集日志</button><button id="alertsTab">预警历史</button></div>
+<div class="table"><table><thead><tr id="columns"></tr></thead><tbody id="readings"></tbody></table></div>
+<div class="row archiveFoot"><p id="count" role="status"></p><div id="pager" hidden><button id="newer">上一页</button><button id="older">下一页</button></div></div></article>
+<article id="daily" hidden><h2>近 30 天统计</h2><div class="table"><table><thead><tr><th>日期</th><th>用电（度）</th><th>统计时段</th><th>记录状态</th></tr></thead><tbody id="days"></tbody></table></div></article>
+</section>
+<section id="settings" hidden>
+<div class="grid half"><article><h2>自动记录与提醒</h2><p id="schedule"></p>
+<form id="prefs"><label>查询间隔（分钟）<input type="number" name="minutes" min="1" max="1440" required></label><label>剩余电量 ≤（度）<input type="number" name="low" min="0.01" max="999999" step="0.01" required></label>
+<label>当日用电 ≥（度）<input type="number" name="high" min="0.01" max="999999" step="0.01" required></label>
+<label>数据未更新（小时）<input type="number" name="stale" min="1" max="168" required></label>
+<button class="main">保存设置</button></form><p>从上次查询开始计时，可设置 1–1440 分钟。为便于统计每日用量，建议不超过 60 分钟。</p></article>
+<article class="guide"><h2>翼来租 · 数据接入</h2><div id="connection"></div>
+<button id="inspectNet" type="button">检查站点连接（不发送 Token）</button>
+<p id="net" role="status"></p>
+<div id="keybox" hidden>
+<form id="smsLogin" method="post">
+<h3>短信验证码登录</h3>
+<p id="smsHint">在翼来租小程序登录页点「获取验证码」。收到短信后直接回到这里输入，不要先在小程序提交。</p>
+<label>翼来租手机号<input id="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="11" pattern="1[3-9][0-9]{9}" placeholder="11 位手机号"></label>
+<label class="enable"><input id="rememberMobile" type="checkbox">在此浏览器记住手机号</label>
+<label>短信验证码<input id="smsCode" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" pattern="[0-9]{6}" aria-describedby="smsHint" placeholder="6 位验证码"></label>
+<button class="main" id="smsSubmit" type="submit">登录翼来租并连接电表</button>
+</form>
+<details id="manualAccess"><summary>手动填写 Token</summary>
+<label for="authorization">翼来租查询授权（Token）</label>
+<input type="password" id="authorization" maxlength="1024" autocomplete="off" spellcheck="false" placeholder="只填授权值，不要包含 token: 前缀">
+<button type="button" class="main" id="connect">连接并核对读数</button></details></div>
+<button hidden id="disconnect">断开连接并清除授权</button>
+<button hidden id="forgetMobile" type="button">忘记本机手机号</button>
+<p id="result" role="status"></p>
+<h3>连接说明</h3><p>仅限本人有权查询的电表。验证码只提交一次。核对电表成功后，Token 会加密保存到你的度记账号，重启后自动恢复。退出度记后仍会定时查询。断开连接或确认授权失效后会清除已保存的 Token。</p>
+<h3>何时更新</h3><p>连接时查询一次，之后按设置的间隔查询房屋详情。此操作不会触发主动抄表。若平台未刷新，页面会保留原抄表时间。</p>
+<h3>用电量怎么算</h3><p>按北京时间取相邻两日零点后首小时内的第一条累计读数，计算差值。仅有部分时段时单独标识，跨日缺失不平摊。充值不会当作用电。</p></article></div>
+<article><div class="row"><h2>邮件通知</h2><span id="channel"></span></div>
+<form id="mailer" autocomplete="off">
+<label class="enable"><input id="enabled" type="checkbox">启用邮件预警</label>
+<div id="mailFields" hidden>
+<div class="mailgrid">
+<label>收件邮箱<input type="email" maxlength="254" id="recipient" placeholder="接收预警的邮箱"></label>
+<label>发件邮箱<input type="email" maxlength="254" id="sender" placeholder="QQ、Foxmail、163、126 或 Gmail"></label>
+<label>SMTP 授权码<input id="secret" type="password" autocomplete="new-password" maxlength="512" placeholder="邮箱授权码或应用专用密码"></label></div>
+<p>请先在发件邮箱启用 SMTP。授权码会加密保存到你的度记账号。发件邮箱不变时可留空沿用，更换发件邮箱时请重新填写。关闭并保存会删除邮箱配置和已保存的授权码。</p>
+<p>电表查询异常或未返回有效数据时，每隔 30 秒重试一次。两次重试都失败后发送邮件。若 Token 过期或授权被拒绝，系统会暂停查询并提醒你重新连接。</p>
+<p>低电量、日用电超标和数据过期也会提醒。相同故障持续期间只提醒一次，恢复后再次触发会重新提醒。</p>
+</div><div class="actions"><button class="main">保存邮件设置</button><button id="testMail" type="button">发送测试邮件</button></div>
+<p id="mailResult" role="status"></p></form></article>
+<article class="secure"><details><summary>账号安全 · 修改密码</summary>
+<form id="change"><div class="mailgrid">
+<label>当前密码<input type="password" name="current" required autocomplete="current-password"></label>
+<label>新密码<input type="password" name="next" required minlength="12" autocomplete="new-password" placeholder="至少 12 位，最多 72 字节"></label>
+<label>确认新密码<input name="repeat" required type="password" autocomplete="new-password"></label></div>
+<div class="actions"><button class="main">修改密码并重新登录</button></div>
+<p id="pwmsg" role="status"></p></form></details></article>
+<article><div class="row"><h2>近期预警</h2><button id="allAlertHistory">全部预警 ›</button></div><div id="allalerts"></div></article>
+</section>
+<footer>度记 Web 1.7 · 私有服务器　 /　 北京时间</footer>
+</div>
+</main>
+<div id="toast" role="status" hidden></div>
+</body></html>
